@@ -576,14 +576,16 @@ namespace {
   ///                          designated here and nowhere else.
   /// @param rMax The (initial) max radius of the cylinder
   /// @param halfZ the half-length in z of this cylinder
+  /// @param keyed Whether the designated face gets a stable material key, see
+  ///              @c withMaterial; only used with @p designateMaterial
   void addCylindricalBeampipe(ContainerBlueprintNode& node, bool designateMaterial = false, double rMax = 10_mm,
-                              double halfZ = 1000_mm) {
+                              double halfZ = 1000_mm, bool keyed = false) {
     std::shared_ptr<BlueprintNode> beampipe =
         std::make_shared<Acts::StaticBlueprintNode>(std::make_unique<Acts::TrackingVolume>(
             Acts::Transform3::Identity(), std::make_shared<Acts::CylinderVolumeBounds>(0_mm, rMax, halfZ), "Beampipe"));
     if (designateMaterial) {
-      beampipe =
-          withMaterial(std::move(beampipe), "Beampipe_Material", Acts::CylinderVolumeBounds::Face::OuterCylinder);
+      beampipe = withMaterial(std::move(beampipe), "Beampipe_Material", Acts::CylinderVolumeBounds::Face::OuterCylinder,
+                              keyed);
     }
     node.addChild(std::move(beampipe));
 
@@ -1840,8 +1842,10 @@ namespace IDEA_o1_v04 {
     // container.
     auto buildTrackers = [&](ContainerBlueprintNode& outer) {
       // The beampipe reaches down to r = 0, so it cannot share a z-stack with
-      // the preshower endcaps and stays outside the preshower shell.
-      Blueprints::addCylindricalBeampipe(outer);
+      // the preshower endcaps and stays outside the preshower shell. Its outer
+      // cylinder receives the material of the central beampipe, including the
+      // kapton on it.
+      Blueprints::addCylindricalBeampipe(outer, /*designateMaterial=*/true, 10_mm, 1000_mm, /*keyed=*/true);
       // In IDEA_o1_v04 the solenoid sits between the silicon wrapper and the
       // preshower barrel, and in z between the preshower endcaps. It is a
       // passive volume of the size of its envelope. With First the gap below
